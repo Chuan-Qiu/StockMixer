@@ -1,20 +1,35 @@
-"""Run the checkpoint experiment grid with a few parallel workers (2 MPS + 3 CPU)."""
+"""Run the experiment grid with a few parallel workers.
+
+  python run_grid.py          checkpoint grid -> results/      (2 MPS + 3 CPU workers)
+  python run_grid.py window   window-norm control -> results/  (1 MPS + 1 CPU worker)
+  python run_grid.py mps      all 8 configurations x 3 seeds, every run on MPS -> results_mps/
+                              (4 MPS workers; runs already in results_mps/ are skipped, so MPS runs
+                              copied there from results/ are reused rather than re-trained)
+"""
 import os
 import queue
 import subprocess
 import sys
 import threading
 
+mode = sys.argv[1] if len(sys.argv) > 1 else "grid"
 here = os.path.dirname(os.path.abspath(__file__))
-res = os.path.join(here, "..", "results")
+res = os.path.join(here, "..", "results_mps" if mode == "mps" else "results")
 os.makedirs(os.path.join(res, "logs"), exist_ok=True)
 
 jobs = []
-if len(sys.argv) > 1 and sys.argv[1] == "window":  # causal per-window normalization control
+if mode == "window":  # causal per-window normalization control
     for seed in (0, 1, 2):
         for variant in ("full", "no_stock_mix"):
             jobs.append((variant, "fixed", "window", seed))
     devices = ("mps", "cpu")
+elif mode == "mps":  # one device for every run; configurations in re-run priority order
+    configs = [("full", "fixed", "train_only"), ("no_stock_mix", "fixed", "train_only"),     # corrected
+               ("full", "original", "original"), ("no_stock_mix", "original", "original"),  # released
+               ("full", "fixed", "window"), ("no_stock_mix", "fixed", "window"),            # window control
+               ("full", "fixed", "original"), ("full", "original", "train_only")]           # isolated fixes
+    jobs = [(variant, cutoff, norm, seed) for variant, cutoff, norm in configs for seed in (0, 1, 2)]
+    devices = ("mps",) * 4
 else:
     for seed in (0, 1, 2):
         for variant in ("full", "no_stock_mix"):
@@ -41,8 +56,8 @@ def run(job):
         if dev == "cpu":
             cmd += ["--threads", "2"]
         with open(os.path.join(res, "logs", name + ".log"), "w") as log:
-            subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=here)
-        print("done", name, dev, flush=True)
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=here).returncode
+        print("done", name, dev, "" if rc == 0 else f"FAILED rc={rc}", flush=True)
     finally:
         slots.put(dev)
 
