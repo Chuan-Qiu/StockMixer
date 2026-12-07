@@ -1,0 +1,15 @@
+start 22:29:27
+done no_stock_mix_cut-fixed_norm-train_only_s2 mps 
+done no_stock_mix_cut-fixed_norm-train_only_s0 mps 
+done no_stock_mix_cut-original_norm-original_s0 mps 
+done full_cut-fixed_norm-train_only_s1 mps 
+done no_stock_mix_cut-fixed_norm-window_s0 mps 
+done no_stock_mix_cut-fixed_norm-window_s1 mps 
+done full_cut-fixed_norm-original_s0 mps 
+done full_cut-original_norm-original_s2 mps 
+done full_cut-original_norm-train_only_s1 mps 
+done full_cut-fixed_norm-original_s2 mps 
+done full_cut-fixed_norm-original_s1 mps 
+done full_cut-original_norm-train_only_s2 mps 
+ALL DONE
+end 23:33:34
